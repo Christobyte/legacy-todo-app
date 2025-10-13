@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Legacy To-Do App</title>
+    {# FLAW: Direkte, unversionierte Einbindung von CSS #}
+    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+</head>
+<body>
+{% for message in app.flashes('success') %}
+    <div class="flash-success">{{ message }}</div>
+{% endfor %}
+
+{% block body %}{% endblock %}
+
+{# FLAW: Direkte, unversionierte Einbindung von JavaScript #}
+<script src="{{ asset('js/app.js') }}"></script>
+</body>
+</html>

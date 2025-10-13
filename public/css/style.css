@@ -1,0 +1,9 @@
+body { font-family: sans-serif; max-width: 800px; margin: 2em auto; padding: 0 1em; }
+h1 { color: #333; }
+a { color: #007bff; }
+form div { margin-bottom: 1em; }
+.flash-success { color: green; margin-bottom: 1em; }
+ul { list-style: none; padding: 0; }
+li { margin-bottom: 0.5em; }
+.completed { text-decoration: line-through; color: #888; }
+.delete-link { color: red; margin-left: 1em; }
