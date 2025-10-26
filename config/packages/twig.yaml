@@ -1,5 +1,9 @@
 twig:
     default_path: '%kernel.project_dir%/templates'
-    debug: '%kernel.debug%'
-    strict_variables: '%kernel.debug%'
-    exception_controller: null
+
+    # File-Name-Pattern für Auto-Escape
+    file_name_pattern: '*.twig'
+
+when@test:
+    twig:
+        strict_variables: true

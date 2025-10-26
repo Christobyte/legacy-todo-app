@@ -1,3 +1,6 @@
 framework:
     router:
         utf8: true
+
+        # Strict requirements für Parameter-Validierung
+        strict_requirements: ~
