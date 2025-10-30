@@ -1,111 +1,152 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controller;
 
 use App\Entity\Task;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\TaskService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * FLAW: Veralteter und irreführender Kommentar
- * Controller for User Management.
- * @version 1.0
+ * Task Controller
+ *
+ * Handles HTTP requests for task management operations.
+ * Delegates all business logic to TaskService and manages only
+ * request/response handling, rendering, and flash messages.
+ *
+ * @package App\Controller
  */
 class TaskController extends AbstractController
 {
     /**
-     * FLAW: Fehlender PHPDoc
-     * @Route("/", name="task_list")
+     * @param TaskService $taskService Service for task business logic
      */
-    public function list(EntityManagerInterface $em)
-    {
-        $tasks = $em->getRepository(Task::class)->findAll();
-        return $this->render('task/list.html.twig', ['tasks' => $tasks]);
+    public function __construct(
+        private readonly TaskService $taskService
+    ) {
     }
 
     /**
-     * @Route("/task/new", name="task_new", methods={"GET", "POST"})
+     * Display list of all tasks
+     *
+     * @return Response The rendered task list page
      */
-    public function create(Request $request, EntityManagerInterface $em)
+    #[Route('/', name: 'task_list', methods: ['GET'])]
+    public function list(): Response
+    {
+        $tasks = $this->taskService->getAllTasks();
+
+        return $this->render('task/list.html.twig', [
+            'tasks' => $tasks,
+        ]);
+    }
+
+    /**
+     * Create a new task
+     *
+     * Displays the creation form (GET) or processes the form submission (POST).
+     *
+     * @param Request $request The HTTP request object
+     * @return Response The rendered form or redirect response
+     */
+    #[Route('/task/new', name: 'task_new', methods: ['GET', 'POST'])]
+    public function create(Request $request): Response
     {
         $errors = [];
-        if ($request->isMethod('POST')) {
-            // KORRIGIERT: -> statt .
-            $title = $request->request->get('title');
 
-            if (empty($title)) {
-                $errors[] = 'Der Titel darf nicht leer sein.';
-            } else {
-                if (strlen($title) < 3) {
-                    $errors[] = 'Der Titel muss mindestens 3 Zeichen lang sein.';
-                }
-            }
+        if ($request->isMethod('POST')) {
+            $title = $request->request->get('title', '');
+
+            $errors = $this->taskService->validateTitle($title);
 
             if (empty($errors)) {
-                $task = new Task();
-                $task->setTitle($title);
-                $task->setCompleted(false);
+                try {
+                    $this->taskService->createTask($title);
+                    $this->addFlash('success', 'Aufgabe wurde erfolgreich erstellt!');
 
-                $em->persist($task);
-                $em->flush();
-
-                $this->addFlash('success', 'Aufgabe wurde erfolgreich erstellt!');
-                return $this->redirectToRoute('task_list');
+                    return $this->redirectToRoute('task_list');
+                } catch (\InvalidArgumentException $e) {
+                    $errors[] = $e->getMessage();
+                }
             }
         }
 
-        return $this->render('task/form.html.twig', ['errors' => $errors]);
+        return $this->render('task/form.html.twig', [
+            'errors' => $errors,
+        ]);
     }
 
     /**
-     * @Route("/task/{id}/edit", name="task_edit", methods={"GET", "POST"})
+     * Edit an existing task
+     *
+     * Displays the edit form (GET) or processes the form submission (POST).
+     *
+     * @param Request $request The HTTP request object
+     * @param Task $task The task entity to edit (auto-resolved via ParamConverter)
+     * @return Response The rendered form or redirect response
      */
-    public function edit(Request $request, Task $task, EntityManagerInterface $em)
+    #[Route('/task/{id}/edit', name: 'task_edit', methods: ['GET', 'POST'])]
+    public function edit(Request $request, Task $task): Response
     {
         $errors = [];
-        if ($request->isMethod('POST')) {
-            // KORRIGIERT: -> statt .
-            $title = $request->request->get('title');
 
-            if (empty($title)) {
-                $errors[] = 'Der Titel darf nicht leer sein.';
-            } else {
-                if (strlen($title) < 3) {
-                    $errors[] = 'Der Titel muss mindestens 3 Zeichen lang sein.';
-                }
-            }
+        if ($request->isMethod('POST')) {
+            $title = $request->request->get('title', '');
+
+            $errors = $this->taskService->validateTitle($title);
 
             if (empty($errors)) {
-                $task->setTitle($title);
-                $em->flush();
-                $this->addFlash('success', 'Aufgabe aktualisiert!');
-                return $this->redirectToRoute('task_list');
+                try {
+                    $this->taskService->updateTask($task, $title);
+                    $this->addFlash('success', 'Aufgabe wurde erfolgreich aktualisiert!');
+
+                    return $this->redirectToRoute('task_list');
+                } catch (\InvalidArgumentException $e) {
+                    $errors[] = $e->getMessage();
+                }
             }
         }
 
-        return $this->render('task/form.html.twig', ['task' => $task, 'errors' => $errors]);
+        return $this->render('task/form.html.twig', [
+            'task' => $task,
+            'errors' => $errors,
+        ]);
     }
 
     /**
-     * @Route("/task/{id}/toggle", name="task_toggle")
+     * Toggle the completion status of a task
+     *
+     * Switches the task between completed and incomplete states.
+     *
+     * @param Task $task The task entity to toggle (auto-resolved via ParamConverter)
+     * @return Response Redirect response to task list
      */
-    public function toggle(Task $task, EntityManagerInterface $em)
+    #[Route('/task/{id}/toggle', name: 'task_toggle', methods: ['GET', 'POST'])]
+    public function toggle(Task $task): Response
     {
-        $task->setCompleted(!$task->isCompleted());
-        $em->flush();
+        $this->taskService->toggleTaskCompletion($task);
+
         return $this->redirectToRoute('task_list');
     }
 
     /**
-     * @Route("/task/{id}/delete", name="task_delete")
+     * Delete a task
+     *
+     * Permanently removes the task from the system.
+     *
+     * @param Task $task The task entity to delete (auto-resolved via ParamConverter)
+     * @return Response Redirect response to task list
      */
-    public function delete(Task $task, EntityManagerInterface $em)
+    #[Route('/task/{id}/delete', name: 'task_delete', methods: ['GET', 'POST'])]
+    public function delete(Task $task): Response
     {
-        $em->remove($task);
-        $em->flush();
+        $this->taskService->deleteTask($task);
         $this->addFlash('success', 'Aufgabe wurde erfolgreich gelöscht!');
+
         return $this->redirectToRoute('task_list');
     }
 }
