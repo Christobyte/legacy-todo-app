@@ -1,19 +1,37 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
     <meta charset="UTF-8">
-    <title>Legacy To-Do App</title>
-    {# FLAW: Direkte, unversionierte Einbindung von CSS #}
-    <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Legacy To-Do App{% endblock %}</title>
+
+    {# AssetMapper: CSS Assets automatisch mit Versionierung #}
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+
+    {% block stylesheets %}
+        {# Weitere CSS-Dateien von Child-Templates #}
+    {% endblock %}
+
+    {# AssetMapper: Import Maps für moderne Browser #}
+    {% block importmap %}
+        {{ importmap('app') }}
+    {% endblock %}
 </head>
 <body>
-{% for message in app.flashes('success') %}
-    <div class="flash-success">{{ message }}</div>
+{# Flash Messages - Alle Typen unterstützen #}
+{% for label, messages in app.flashes %}
+    {% for message in messages %}
+        <div class="flash-{{ label }}">
+            {{ message }}
+        </div>
+    {% endfor %}
 {% endfor %}
 
+{# Main Content #}
 {% block body %}{% endblock %}
 
-{# FLAW: Direkte, unversionierte Einbindung von JavaScript #}
-<script src="{{ asset('js/app.js') }}"></script>
+{% block javascripts %}
+    {# Weitere JS-Module von Child-Templates #}
+{% endblock %}
 </body>
 </html>
