@@ -2,36 +2,30 @@
 
 namespace App\Entity;
 
+use App\Repository\TaskRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity(repositoryClass="App\Repository\TaskRepository")
- */
+#[ORM\Entity(repositoryClass: TaskRepository::class)]
+#[ORM\Table(name: 'task')]
 class Task
 {
-    /**
-     * @ORM\Id()
-     * @ORM\GeneratedValue()
-     * @ORM\Column(type="integer")
-     */
-    private $id;
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column(type: 'integer')]
+    private ?int $id = null;
 
-    /**
-     * @ORM\Column(type="string", length=255)
-     */
-    private $title;
+    #[ORM\Column(type: 'string', length: 255)]
+    private ?string $title = null;
 
-    /**
-     * @ORM\Column(type="boolean")
-     */
-    private $completed = false;
+    #[ORM\Column(type: 'boolean')]
+    private bool $completed = false;
 
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function getTitle() // FLAW: Fehlende Typisierung
+    public function getTitle(): ?string
     {
         return $this->title;
     }
@@ -42,7 +36,7 @@ class Task
         return $this;
     }
 
-    public function isCompleted(): ?bool
+    public function isCompleted(): bool
     {
         return $this->completed;
     }
