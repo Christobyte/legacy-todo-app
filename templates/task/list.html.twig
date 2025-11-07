@@ -5,16 +5,28 @@
     <ul>
         {% for task in tasks %}
             <li>
-                <a href="{{ path('task_toggle', {id: task.id}) }}" style="text-decoration: none;">
-                    {% if task.isCompleted %}✅{% else %}🔲{% endif %}
-                </a>
+                {# Toggle als POST-Form #}
+                <form method="post" action="{{ path('task_toggle', {id: task.id}) }}" style="display: inline;">
+                    <button type="submit" style="background: none; border: none; cursor: pointer; padding: 0; text-decoration: none;">
+                        {% if task.isCompleted %}✅{% else %}🔲{% endif %}
+                    </button>
+                </form>
+
                 <span class="{{ task.isCompleted ? 'completed' : '' }}">{{ task.title }}</span>
+
                 <a href="{{ path('task_edit', {id: task.id}) }}">Bearbeiten</a>
-                <a href="{{ path('task_delete', {id: task.id}) }}" class="delete-link">Löschen</a>
+
+                {# Delete als POST-Form mit Bestätigung #}
+                <form method="post" action="{{ path('task_delete', {id: task.id}) }}" style="display: inline;">
+                    <button type="submit" class="delete-link" style="background: none; border: none; cursor: pointer; color: inherit; text-decoration: underline;">
+                        Löschen
+                    </button>
+                </form>
             </li>
         {% else %}
             <li>Keine Aufgaben vorhanden.</li>
         {% endfor %}
     </ul>
+
     <a href="{{ path('task_new') }}">Neue Aufgabe anlegen</a>
 {% endblock %}
